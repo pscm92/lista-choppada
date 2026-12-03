@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lista da Choppada</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Nunito+Sans:opsz,wght@6..12,400;6..12,700;6..12,800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: boteco animado, direto ao ponto — a lista do balcão
+   IDEA: a caneca de chopp: quem bebe enche o copo, a espuma escorre na faixa do topo
+   PICTURE: faixa dourada com caneca; painel de indicadores em seguida; lista abaixo
+   COLOUR and TYPE: dourado-chopp, marrom-barril, espuma branca, vermelho de destaque; Alfa Slab One + Nunito Sans
+   LAYOUT: faixa; painel em grade; lista em linhas que viram cartões no celular */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1009);--ink:light-dark(#2b1608,#f7ead9);--soft:light-dark(#7a5a40,#c9ab8c);--gold:#f3a712;--gold2:#ffc93c;--amber:light-dark(#c97a00,#f3a712);--brown:light-dark(#3b1f0e,#2a170b);--foam:#fffaf0;--red:light-dark(#c8291f,#ff6b5e);--line:light-dark(#efe0cb,#3b2716);--cell:light-dark(#fff,#22150c);--tint:light-dark(#fff7e6,#2b1b0f);--track:light-dark(#f4e9d8,#3a2818)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Alfa Slab One",Georgia,serif;font-weight:400;line-height:1.05;margin:0;text-wrap:balance}
+button,input,select{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 16px;font-weight:800;white-space:nowrap}
+input,select{min-height:44px;border:2px solid var(--line);background:var(--cell);border-radius:10px;padding:0 12px;width:100%}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
+.band{padding:clamp(22px,4vw,44px) max(4vw,16px)}.wrap{max-width:1120px;margin:0 auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#2b1608;position:relative;padding-top:52px;padding-bottom:28px}
+.foam{position:absolute;top:0;left:0;width:100%;height:42px;display:block}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center}
+.hero h1{font-size:clamp(34px,6vw,58px)}
+.meta{margin:6px 0 0;font-weight:800;font-size:17px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.b-dk{background:#2b1608;color:#ffc93c}.b-lt{background:rgba(255,255,255,.6);color:#2b1608}
+.mug{width:150px;height:158px}
+.pf{display:none;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:16px;background:rgba(43,22,8,.12);padding:12px;border-radius:14px}
+.pf.on{display:grid}.pf input{background:#fff;color:#2b1608;border-color:transparent}
+.pf label{font-size:13px;font-weight:800;display:grid;gap:2px}.pf .w2{grid-column:span 2}
+#note{margin:10px 0 0;font-weight:800;font-size:14px}#note:empty{display:none}
+@media(max-width:640px){.mug{width:92px;height:98px}.pf{grid-template-columns:1fr 1fr}.pf .w2{grid-column:1/-1}}
+</style>
+<header class="band top">
+  <svg class="foam" viewBox="0 0 1200 42" preserveAspectRatio="none" aria-hidden="true"><path fill="var(--foam)" d="M0 0H1200V20C1170 20 1160 36 1130 36S1095 16 1060 18 1020 40 985 38 950 14 915 16 870 32 835 30 800 12 765 14 720 38 680 36 640 16 600 18 560 34 520 32 485 12 450 16 405 40 365 36 330 14 295 16 250 34 215 32 180 14 145 16 100 38 65 36 30 18 0 20Z"/></svg>
+  <div class="wrap">
+    <div class="hero">
+      <div>
+        <h1 id="pname">Choppada</h1>
+        <p class="meta" id="pmeta"></p>
+        <div class="acts"><button class="b-dk" id="copy">Copiar resumo</button><button class="b-lt" id="editP">Editar evento</button></div>
+      </div>
+      <svg class="mug" viewBox="0 0 190 200" role="img" aria-label="Caneca de chopp: número de pessoas que bebem">
+        <defs><clipPath id="cup"><rect x="22" y="40" width="118" height="146" rx="14"/></clipPath></defs>
+        <path d="M140 72h16a22 22 0 0 1 22 22v40a22 22 0 0 1-22 22h-16" fill="none" stroke="#2b1608" stroke-width="12"/>
+        <rect x="22" y="40" width="118" height="146" rx="14" fill="rgba(255,255,255,.35)"/>
+        <g clip-path="url(#cup)"><rect id="beer" x="22" y="186" width="118" height="0" fill="#c97a00" style="transition:y .6s,height .6s"/></g>
+        <rect x="22" y="40" width="118" height="146" rx="14" fill="none" stroke="#2b1608" stroke-width="6"/>
+        <path d="M16 46c0-18 14-28 30-24 6-14 26-18 38-8 12-10 34-6 40 8 16-2 28 10 26 24z" fill="var(--foam)" stroke="#2b1608" stroke-width="5" stroke-linejoin="round"/>
+        <text id="mugN" x="81" y="134" text-anchor="middle" font-family="Alfa Slab One,serif" font-size="44" fill="#2b1608">0</text>
+      </svg>
+    </div>
+    <form class="pf" id="pf">
+      <label class="w2">Nome do evento<input id="fName" maxlength="80"></label>
+      <label>Data<input id="fDate" type="date"></label>
+      <label>Horário<input id="fTime" type="time"></label>
+      <label class="w2">Local<input id="fPlace" maxlength="120"></label>
+      <label class="w2">Litros por quem bebe<input id="fL" type="number" min="0" step="0.5" inputmode="decimal"></label>
+      <span class="w2"></span>
+      <button class="b-dk w2" style="align-self:end">Salvar</button>
+    </form>
+    <p id="note"></p>
+  </div>
+</header>
+
+<style>
+.bi{background:var(--tint)}
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.k{background:var(--cell);border:2px solid var(--line);border-radius:14px;padding:12px 14px}
+.k b{display:block;font:400 clamp(26px,3.4vw,36px)/1.1 "Alfa Slab One",serif;white-space:nowrap}
+.k span{font-size:13px;font-weight:800;color:var(--soft)}
+.k.hl{background:#2b1608;border-color:#2b1608}.k.hl b{color:#ffc93c}.k.hl span{color:#f3dcc0}
+.k.ch b{color:var(--red)}
+.pan{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
+.p{background:var(--cell);border:2px solid var(--line);border-radius:14px;padding:16px}
+.p h3{font-size:18px;margin-bottom:12px}
+.bar{display:grid;grid-template-columns:7.2em minmax(0,1fr) 2em;gap:8px;align-items:center;font-size:14px;font-weight:700;margin-bottom:7px}
+.bar .t{height:14px;background:var(--track);border-radius:7px;overflow:hidden}
+.bar .t i{display:block;height:100%;background:var(--amber);border-radius:7px}
+.bar.z{color:var(--soft)}.bar b{text-align:right}
+.split{display:flex;height:28px;border-radius:8px;overflow:hidden;background:var(--track);margin-bottom:8px}
+.split i{display:block;height:100%}
+.leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;font-weight:700;margin-bottom:14px}
+.leg span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;background:var(--c)}
+.sub{font-size:13px;font-weight:800;color:var(--soft);margin:0 0 6px}
+@media(max-width:900px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.pan{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.pan .p:first-child{grid-column:1/-1}}
+@media(max-width:560px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.pan{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band bi" aria-label="Indicadores"><div class="wrap">
+  <div class="kpis" id="kpis"></div>
+  <div class="pan">
+    <div class="p"><h3>Restrições por tipo</h3><div id="diet"></div></div>
+    <div class="p"><h3>Bebida</h3><div id="drink"></div></div>
+    <div class="p"><h3>Presença</h3><div id="pres"></div></div>
+  </div>
+</div></section>
+
+<style>
+.hd{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:6px 12px;margin-bottom:12px}
+.hd h2{font-size:30px}.hd p{margin:0;color:var(--soft);font-weight:700;font-size:14px}
+.newg{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-bottom:14px}
+.go{background:var(--gold);color:#2b1608}
+.list{border:2px solid var(--line);border-radius:14px;overflow:hidden}
+.r{display:grid;grid-template-columns:minmax(0,1fr) 104px 116px 160px 132px;gap:8px;align-items:center;padding:6px 10px;border-top:1px solid var(--line);background:var(--cell)}
+.r.h{background:var(--brown);color:#ffc93c;font-size:13px;font-weight:800;border:0;padding:10px}
+.r.g{border-top:2px solid var(--line)}
+.r.a{background:var(--tint)}
+.nm{display:flex;align-items:center;gap:8px}
+.nm input{border-color:transparent;background:transparent;padding:0 8px}
+.nm input:hover{border-color:var(--line)}.nm input:focus{border-color:var(--gold);background:var(--cell)}
+.r.g .nm input{font-weight:800}
+.r.a .nm::before{content:"";flex:none;width:12px;height:18px;margin:0 0 10px 8px;border-left:2px solid var(--gold);border-bottom:2px solid var(--gold);border-bottom-left-radius:6px}
+.cnt{flex:none;font-size:12px;font-weight:800;background:var(--gold);color:#2b1608;border-radius:999px;padding:2px 8px}
+.tg{min-height:38px;width:100%;padding:0 8px;font-size:14px;border-radius:999px;border:2px solid var(--line);background:transparent;color:var(--soft)}
+.tg[aria-pressed=true]{background:var(--amber);border-color:var(--amber);color:#fff}
+:root[data-theme=dark] .tg[aria-pressed=true]{color:#2b1608}
+.tg.no[aria-pressed=false]{color:var(--red);border-color:color-mix(in srgb,var(--red) 40%,transparent)}
+.r select{min-height:38px;font-size:14px;padding:0 8px}
+.ac{display:flex;gap:4px;justify-content:flex-end}
+.ad{min-height:38px;font-size:13px;padding:0 10px;background:transparent;border:2px solid var(--gold);color:var(--amber)}
+.x{min-height:38px;width:38px;padding:0;background:transparent;color:var(--soft);font-size:22px}.x:hover{color:var(--red)}
+.x.cf{width:auto;padding:0 8px;font-size:13px;color:#fff;background:var(--red)}
+.newa{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;padding:8px 10px 10px 34px;background:var(--tint);border-top:1px dashed var(--line)}
+.newa input,.newa button{min-height:40px;font-size:15px}
+.off .nm input{text-decoration:line-through;color:var(--soft)}
+.empty{padding:28px;text-align:center;color:var(--soft);font-weight:700;background:var(--cell)}
+@media(max-width:760px){
+ .r.h{display:none}
+ .r{grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:10px}
+ .r .nm{grid-column:1/-1}
+ .r select{grid-column:1/-1}
+ .r .ac{grid-column:1/-1;grid-row:1;justify-self:end;position:relative;z-index:1}
+ .r .nm{grid-row:1;padding-right:150px}.r.a .nm{padding-right:50px}
+ .newa{padding-left:10px;grid-template-columns:minmax(0,1fr) auto}.newa .x{grid-row:1;grid-column:2}.newa .go{grid-column:1/-1}
+}
+</style>
+<main class="band"><div class="wrap">
+  <div class="hd"><h2>Convidados</h2><p>Toque em Vai / Bebe para alternar. Agregados ficam abaixo de quem os trouxe.</p></div>
+  <form class="newg" id="ag"><input id="gName" placeholder="Nome do convidado" maxlength="80" autocomplete="off" aria-label="Nome do novo convidado"><button class="go">+ Convidado</button></form>
+  <div class="list" id="list"></div>
+</div></main>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script>
+{
+const DIET=['Nenhuma','Vegetariano','Vegano','Sem glúten','Sem lactose','Alergia','Criança'];
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const S={party:{},ppl:[],confirm:null,adding:null,pending:false};
+let db=null,live=false;
+const going=p=>p.going!==undefined?!!p.going:p.status==='sim';
+const drinks=p=>!!p.alcohol;
+const byC=(x,y)=>(x.created||0)-(y.created||0);
+const num=n=>n.toLocaleString('pt-BR',{maximumFractionDigits:1});
+const pct=(a,b)=>b?Math.round(100*a/b):0;
+
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const api={
+  async add(d){if(db)return db.collection('guests').add(d);S.ppl.push({id:uid(),...d});render()},
+  async upd(id,p){if(db)return db.doc('guests/'+id).update(p);Object.assign(S.ppl.find(g=>g.id===id),p);render()},
+  async del(id){if(db)return db.doc('guests/'+id).delete();S.ppl=S.ppl.filter(g=>g.id!==id);render()},
+  async party(p){if(db)return db.doc('meta/party').set(p);S.party=p;render()}
+};
+const note=t=>{$('#note').textContent=t};
+const run=async f=>{try{await f()}catch(e){note(e&&(e.code==='invalid_argument'||e.code==='permission-denied')?'Você só tem acesso de leitura a esta lista.':e&&e.code==='quota_exceeded'?'O armazenamento da lista está cheio.':'Não foi possível salvar. Tente de novo.')}};
+function fmtDate(d){if(!d)return'';const[y,m,dd]=d.split('-').map(Number);return new Date(y,m-1,dd).toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})}
+
+function row(p,isG,nA){
+  const id=esc(p.id),cf=S.confirm===p.id,g=going(p),b=drinks(p);
+  return`<div class="r ${isG?'g':'a'}${g?'':' off'}">
+   <div class="nm"><input data-id="${id}" data-k="name" value="${esc(p.name)}" maxlength="80" aria-label="Nome${isG?'':' do agregado'}">${isG&&nA?`<span class="cnt" title="agregados">+${nA}</span>`:''}</div>
+   <button class="tg no" data-t="going" data-id="${id}" aria-pressed="${g}">${g?'Vai':'Não vai'}</button>
+   <button class="tg no" data-t="alcohol" data-id="${id}" aria-pressed="${b}">${b?'Bebe':'Não bebe'}</button>
+   <select data-id="${id}" data-k="diet" aria-label="Restrição de ${esc(p.name)}">${DIET.map(d=>`<option${(p.diet||'Nenhuma')===d?' selected':''}>${d}</option>`).join('')}</select>
+   <div class="ac">${isG?`<button class="ad" data-add="${id}">+ Agregado</button>`:''}<button class="x${cf?' cf':''}" data-del="${id}" aria-label="Remover ${esc(p.name)}">${cf?'Remover?':'×'}</button></div></div>`;
+}
+
+function render(){
+  const a=document.activeElement;
+  if(a&&a.closest&&a.closest('#list')&&a.tagName==='INPUT'&&a.value){S.pending=true;return}
+  S.pending=false;
+  const P=S.party,lpp=P.lpp===undefined||P.lpp===''?2:+P.lpp;
+  $('#pname').textContent=P.name||'Choppada';
+  $('#pmeta').textContent=[fmtDate(P.date),P.time&&('às '+P.time),P.place].filter(Boolean).join(' · ')||'Defina data e local em “Editar evento”';
+  const G=S.ppl.filter(p=>!p.parent).sort(byC),ids=new Set(G.map(g=>g.id));
+  const A=S.ppl.filter(p=>p.parent&&ids.has(p.parent));
+  const gv=G.filter(going),av=A.filter(going),all=[...gv,...av],everyone=[...G,...A];
+  const bebe=all.filter(drinks).length,nbebe=all.length-bebe,out=everyone.length-all.length;
+  const withR=all.filter(p=>p.diet&&p.diet!=='Nenhuma').length;
+  $('#kpis').innerHTML=[
+    ['hl',all.length,'pessoas confirmadas'],
+    ['',gv.length,'convidados'],
+    ['',av.length,'agregados'],
+    ['',bebe,'bebem álcool'],
+    ['',withR,'com restrição'],
+    ['ch',num(bebe*lpp)+' L',`chopp (${num(lpp)} L/pessoa)`]
+  ].map(([c,b,s])=>`<div class="k ${c}"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
+  const dc=DIET.slice(1).map(d=>[d,all.filter(p=>p.diet===d).length]),mx=Math.max(1,...dc.map(x=>x[1]));
+  $('#diet').innerHTML=dc.map(([d,n])=>`<div class="bar${n?'':' z'}"><span>${esc(d)}</span><span class="t"><i style="width:${n/mx*100}%"></i></span><b>${n}</b></div>`).join('')+`<p class="sub" style="margin-top:10px">${all.length-withR} sem restrição</p>`;
+  const sp=(parts)=>`<div class="split">${parts.map(([n,c])=>`<i style="width:${pct(n,parts.reduce((s,x)=>s+x[0],0))}%;background:${c}"></i>`).join('')}</div>`;
+  const lg=(parts)=>`<div class="leg">${parts.map(([n,c,l])=>`<span style="--c:${c}">${esc(l)}: ${n}</span>`).join('')}</div>`;
+  const gB=gv.filter(drinks).length,aB=av.filter(drinks).length;
+  $('#drink').innerHTML=`<p class="sub">Entre os confirmados · ${pct(bebe,all.length)}% bebem</p>`+sp([[bebe,'var(--amber)'],[nbebe,'var(--brown)']])+lg([[bebe,'var(--amber)','Bebem'],[nbebe,'var(--brown)','Não bebem']])+
+    `<p class="sub">Quem bebe</p>`+[['Convidados',gB],['Agregados',aB]].map(([l,n])=>`<div class="bar"><span>${l}</span><span class="t"><i style="width:${pct(n,Math.max(1,bebe))}%"></i></span><b>${n}</b></div>`).join('');
+  $('#pres').innerHTML=`<p class="sub">${everyone.length} na lista · ${pct(all.length,everyone.length)}% confirmados</p>`+sp([[gv.length,'var(--amber)'],[av.length,'var(--gold2)'],[out,'var(--soft)']])+
+    lg([[gv.length,'var(--amber)','Convidados'],[av.length,'var(--gold2)','Agregados'],[out,'var(--soft)','Não vão']])+
+    `<p class="sub">Média de agregados por convidado: ${num(gv.length?av.length/gv.length:0)}</p>`;
+  $('#mugN').textContent=bebe;
+  const h=all.length?Math.round(124*bebe/all.length):0,bz=$('#beer');bz.setAttribute('y',186-h);bz.setAttribute('height',h);
+  if(!G.length){$('#list').innerHTML='<div class="empty">Lista vazia. Adicione o primeiro convidado acima.</div>';return}
+  $('#list').innerHTML=`<div class="r h"><span>Nome</span><span>Presença</span><span>Álcool</span><span>Restrição</span><span></span></div>`+
+    G.map(g=>{const as=A.filter(x=>x.parent===g.id).sort(byC);return row(g,true,as.length)+as.map(x=>row(x,false)).join('')+
+      (S.adding===g.id?`<form class="newa" data-p="${esc(g.id)}"><input id="na" name="n" placeholder="Nome do agregado de ${esc(g.name)}" maxlength="80" autocomplete="off" aria-label="Nome do agregado"><button class="go">Adicionar</button><button type="button" class="x" data-close="1" aria-label="Fechar">×</button></form>`:'')}).join('');
+  if(S.adding){const i=$('#na');if(i)i.focus()}
+}
+
+const blank=(name,parent)=>({name,parent,going:true,alcohol:true,diet:'Nenhuma',created:Date.now()});
+$('#ag').addEventListener('submit',e=>{e.preventDefault();const n=$('#gName').value.trim();if(!n)return;$('#gName').value='';run(()=>api.add(blank(n,'')))});
+$('#list').addEventListener('submit',e=>{const f=e.target;if(!f.dataset.p)return;e.preventDefault();const n=f.n.value.trim();if(!n)return;f.n.value='';run(()=>api.add(blank(n,f.dataset.p)))});
+$('#list').addEventListener('change',e=>{
+  const t=e.target,id=t.dataset.id,k=t.dataset.k;if(!id||!k)return;
+  const p=S.ppl.find(x=>x.id===id);if(!p)return;const v=t.value.trim();
+  if(k==='name'&&!v){t.value=p.name;return}
+  if(p[k]!==v)run(()=>api.upd(id,{[k]:v}));
+});
+$('#list').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.k==='name'){e.preventDefault();e.target.blur()}if(e.key==='Escape'&&S.adding){S.adding=null;render()}});
+document.addEventListener('focusout',()=>setTimeout(()=>{if(S.pending)render()},0));
+$('#list').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.t){const p=S.ppl.find(x=>x.id===d.id);if(p){const cur=d.t==='going'?going(p):drinks(p);run(()=>api.upd(d.id,{[d.t]:!cur}))}}
+  else if(d.add){S.adding=S.adding===d.add?null:d.add;render()}
+  else if(d.close){S.adding=null;render()}
+  else if(d.del){const id=d.del;
+    if(S.confirm===id){S.confirm=null;if(S.adding===id)S.adding=null;run(async()=>{for(const a of S.ppl.filter(x=>x.parent===id))await api.del(a.id);await api.del(id)})}
+    else{S.confirm=id;render();setTimeout(()=>{if(S.confirm===id){S.confirm=null;render()}},4000)}}
+});
+$('#editP').addEventListener('click',()=>{const f=$('#pf');f.classList.toggle('on');if(f.classList.contains('on')){const P=S.party;$('#fName').value=P.name||'';$('#fDate').value=P.date||'';$('#fTime').value=P.time||'';$('#fPlace').value=P.place||'';$('#fL').value=P.lpp===undefined||P.lpp===''?2:P.lpp;$('#fName').focus()}});
+$('#pf').addEventListener('submit',e=>{e.preventDefault();$('#pf').classList.remove('on');run(()=>api.party({name:$('#fName').value.trim(),date:$('#fDate').value,time:$('#fTime').value,place:$('#fPlace').value.trim(),lpp:Math.max(0,parseFloat($('#fL').value)||0)}))});
+$('#copy').addEventListener('click',async()=>{
+  const P=S.party,L=[`🍺 ${P.name||'Choppada'}`],m=[fmtDate(P.date),P.time&&('às '+P.time),P.place].filter(Boolean).join(' · ');if(m)L.push(m);
+  const G=S.ppl.filter(p=>!p.parent).sort(byC),tag=p=>[drinks(p)?'':'não bebe',p.diet&&p.diet!=='Nenhuma'?p.diet.toLowerCase():''].filter(Boolean).join(', ');
+  let n=0;const lines=[];
+  G.filter(going).forEach(g=>{n++;const as=S.ppl.filter(a=>a.parent===g.id&&going(a)).sort(byC);n+=as.length;
+    lines.push(`- ${g.name}${tag(g)?` (${tag(g)})`:''}`);as.forEach(a=>lines.push(`   + ${a.name}${tag(a)?` (${tag(a)})`:''}`))});
+  L.push('',`Confirmados: ${n} pessoas`,...lines);
+  try{await navigator.clipboard.writeText(L.join('\n'));note('Resumo copiado — é só colar no grupo.')}catch(_){note('Não consegui copiar automaticamente neste navegador.')}
+});
+
+render();
+(async()=>{
+  const cfg=window.FIREBASE_CONFIG;
+  try{if(window.firebase&&cfg&&cfg.apiKey&&!/COLE/.test(cfg.apiKey)){firebase.initializeApp(cfg);db=firebase.firestore()}}catch(_){db=null}
+  if(!db){note('Modo de teste: configure o Firebase em firebase-config.js. As alterações somem ao fechar.');return}
+  const timer=setTimeout(()=>{if(!live)note('Ainda carregando a lista… verifique sua conexão.')},10000);
+  const err=e=>{clearTimeout(timer);note(e&&e.code==='revoked'?'O acesso a esta lista mudou.':'Não foi possível acompanhar as mudanças. Recarregue a página.')};
+  db.collection('guests').onSnapshot(s=>{S.ppl=s.docs.map(d=>({id:d.id,...d.data()}));if(!s.metadata.fromCache&&!live){live=true;clearTimeout(timer);note('')}render()},err);
+  db.doc('meta/party').onSnapshot(s=>{S.party=s.exists?{...s.data()}:{};render()},err);
+})();
+}
+</script>
+</body>
+</html>
