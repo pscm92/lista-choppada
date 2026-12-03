@@ -2,19 +2,46 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Convidados e agregados
-    match /guests/{id} {
-      allow read: if true;
-      allow delete: if true;
-      allow create, update: if request.resource.data.keys().hasOnly(['name','parent','going','alcohol','diet','created'])
-        && request.resource.data.name is string
-        && request.resource.data.name.size() > 0
-        && request.resource.data.name.size() <= 80;
+    function str(v, min, max) {
+      return v is string && v.size() >= min && v.size() <= max;
     }
 
-    // Dados do evento (nome, data, horário, local, litros por pessoa)
+    // Convidado ou agregado: só os campos do app, com tipos e tamanhos certos
+    function validGuest(d) {
+      return d.keys().hasOnly(['name', 'parent', 'going', 'alcohol', 'diet', 'created'])
+        && d.keys().hasAll(['name'])
+        && str(d.name, 1, 80)
+        && (!('parent' in d) || str(d.parent, 0, 40))
+        && (!('going' in d) || d.going is bool)
+        && (!('alcohol' in d) || d.alcohol is bool)
+        && (!('diet' in d) || d.diet in ['Nenhuma', 'Vegetariano', 'Vegano', 'Sem glúten', 'Sem lactose', 'Alergia', 'Criança'])
+        && (!('created' in d) || d.created is int);
+    }
+
+    // Agregado precisa apontar para um convidado que existe
+    function validParent(d) {
+      return !('parent' in d) || d.parent == ''
+        || exists(/databases/$(database)/documents/guests/$(d.parent));
+    }
+
+    match /guests/{id} {
+      allow read: if true;
+      allow create: if id.size() <= 40 && validGuest(request.resource.data) && validParent(request.resource.data);
+      allow update: if validGuest(request.resource.data)
+        && request.resource.data.get('parent', '') == resource.data.get('parent', '');
+      allow delete: if true;
+    }
+
+    // Dados do evento
     match /meta/party {
-      allow read, write: if true;
+      allow read: if true;
+      allow write: if request.resource.data.keys().hasOnly(['name', 'date', 'time', 'place', 'lpp'])
+        && (!('name' in request.resource.data) || str(request.resource.data.name, 0, 80))
+        && (!('date' in request.resource.data) || str(request.resource.data.date, 0, 10))
+        && (!('time' in request.resource.data) || str(request.resource.data.time, 0, 5))
+        && (!('place' in request.resource.data) || str(request.resource.data.place, 0, 120))
+        && (!('lpp' in request.resource.data) || (request.resource.data.lpp is number
+              && request.resource.data.lpp >= 0 && request.resource.data.lpp <= 20));
     }
 
     // Todo o resto fica bloqueado
