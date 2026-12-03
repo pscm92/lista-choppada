@@ -121,7 +121,12 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
 .nm input:hover{border-color:var(--line)}.nm input:focus{border-color:var(--gold);background:var(--cell)}
 .r.g .nm input{font-weight:800}
 .r.a .nm::before{content:"";flex:none;width:12px;height:18px;margin:0 0 10px 8px;border-left:2px solid var(--gold);border-bottom:2px solid var(--gold);border-bottom-left-radius:6px}
-.cnt{flex:none;font-size:12px;font-weight:800;background:var(--gold);color:#2b1608;border-radius:999px;padding:2px 8px}
+.nmw{flex:1;display:grid}
+.sub2{font-size:13px;font-weight:700;color:var(--soft);padding:0 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:-6px}
+.cnt{flex:none;min-height:34px;font-size:13px;font-weight:800;background:var(--gold);color:#2b1608;border-radius:999px;padding:0 10px;display:inline-flex;align-items:center;gap:4px}
+.cnt::after{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-2px) rotate(45deg);transition:transform .2s}
+.cnt[aria-expanded=true]::after{transform:translateY(1px) rotate(-135deg)}
+.lk{background:transparent;color:var(--amber);min-height:36px;padding:0 4px;font-size:14px;text-decoration:underline;text-underline-offset:3px}
 .tg{min-height:38px;width:100%;padding:0 8px;font-size:14px;border-radius:999px;border:2px solid var(--line);background:transparent;color:var(--soft)}
 .tg[aria-pressed=true]{background:var(--amber);border-color:var(--amber);color:#fff}
 :root[data-theme=dark] .tg[aria-pressed=true]{color:#2b1608}
@@ -146,7 +151,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
 }
 </style>
 <main class="band"><div class="wrap">
-  <div class="hd"><h2>Convidados</h2><p>Toque em Vai / Bebe para alternar. Agregados ficam abaixo de quem os trouxe.</p></div>
+  <div class="hd"><h2>Convidados</h2><p>Toque em Vai / Bebe para alternar. Toque no +N para ver os agregados. <button class="lk" id="expAll" type="button">Abrir todos</button></p></div>
   <form class="newg" id="ag"><input id="gName" placeholder="Nome do convidado" maxlength="80" autocomplete="off" aria-label="Nome do novo convidado"><button class="go">+ Convidado</button></form>
   <div class="list" id="list"></div>
 </div></main>
@@ -159,7 +164,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
 const DIET=['Nenhuma','Vegetariano','Vegano','Sem glúten','Sem lactose','Alergia','Criança'];
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const S={loading:true,party:{},ppl:[],confirm:null,adding:null,pending:false};
+const S={loading:true,exp:new Set(),party:{},ppl:[],confirm:null,adding:null,pending:false};
 let db=null,live=false;
 const going=p=>p.going!==undefined?!!p.going:p.status==='sim';
 const drinks=p=>!!p.alcohol;
@@ -178,10 +183,10 @@ const note=t=>{$('#note').textContent=t};
 const run=async f=>{try{await f()}catch(e){note(e&&(e.code==='invalid_argument'||e.code==='permission-denied')?'Você só tem acesso de leitura a esta lista.':e&&e.code==='quota_exceeded'?'O armazenamento da lista está cheio.':'Não foi possível salvar. Tente de novo.')}};
 function fmtDate(d){if(!d)return'';const[y,m,dd]=d.split('-').map(Number);return new Date(y,m-1,dd).toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})}
 
-function row(p,isG,nA){
+function row(p,isG,as){const nA=as?as.length:0;
   const id=esc(p.id),cf=S.confirm===p.id,g=going(p),b=drinks(p);
   return`<div class="r ${isG?'g':'a'}${g?'':' off'}">
-   <div class="nm"><input data-id="${id}" data-k="name" value="${esc(p.name)}" maxlength="80" aria-label="Nome${isG?'':' do agregado'}">${isG&&nA?`<span class="cnt" title="agregados">+${nA}</span>`:''}</div>
+   <div class="nm"><div class="nmw"><input data-id="${id}" data-k="name" value="${esc(p.name)}" maxlength="80" aria-label="Nome${isG?'':' do agregado'}">${isG&&nA&&!S.exp.has(p.id)?`<span class="sub2">com ${esc(as.map(a=>a.name).join(', '))}</span>`:''}</div>${isG&&nA?`<button class="cnt" data-exp="${id}" aria-expanded="${S.exp.has(p.id)}" aria-label="${S.exp.has(p.id)?'Recolher':'Mostrar'} ${nA} agregado${nA>1?'s':''} de ${esc(p.name)}">+${nA}</button>`:''}</div>
    <button class="tg no" data-t="going" data-id="${id}" aria-pressed="${g}">${g?'Vai':'Não vai'}</button>
    <button class="tg no" data-t="alcohol" data-id="${id}" aria-pressed="${b}">${b?'Bebe':'Não bebe'}</button>
    <select data-id="${id}" data-k="diet" aria-label="Restrição de ${esc(p.name)}">${DIET.map(d=>`<option${(p.diet||'Nenhuma')===d?' selected':''}>${d}</option>`).join('')}</select>
@@ -220,10 +225,11 @@ function render(){
     `<p class="sub">Média de agregados por convidado: ${num(gv.length?av.length/gv.length:0)}</p>`;
   $('#mugN').textContent=bebe;
   const h=all.length?Math.round(124*bebe/all.length):0,bz=$('#beer');bz.setAttribute('y',186-h);bz.setAttribute('height',h);
+  {const gs=S.ppl.filter(p=>!p.parent&&S.ppl.some(a=>a.parent===p.id));$('#expAll').hidden=!gs.length;$('#expAll').textContent=gs.length&&gs.every(g=>S.exp.has(g.id))?'Recolher todos':'Abrir todos'}
   if(S.loading){$('#list').innerHTML='<div class="empty">Carregando a lista…</div>';return}
   if(!G.length){$('#list').innerHTML='<div class="empty">Lista vazia. Adicione o primeiro convidado acima.</div>';return}
   $('#list').innerHTML=`<div class="r h"><span>Nome</span><span>Presença</span><span>Álcool</span><span>Restrição</span><span></span></div>`+
-    G.map(g=>{const as=A.filter(x=>x.parent===g.id).sort(byC);return row(g,true,as.length)+as.map(x=>row(x,false)).join('')+
+    G.map(g=>{const as=A.filter(x=>x.parent===g.id).sort(byC);return row(g,true,as)+(S.exp.has(g.id)?as.map(x=>row(x,false)).join(''):'')+
       (S.adding===g.id?`<form class="newa" data-p="${esc(g.id)}"><input id="na" name="n" placeholder="Nome do agregado de ${esc(g.name)}" maxlength="80" autocomplete="off" aria-label="Nome do agregado"><button class="go">Adicionar</button><button type="button" class="x" data-close="1" aria-label="Fechar">×</button></form>`:'')}).join('');
   if(S.adding){const i=$('#na');if(i)i.focus()}
 }
@@ -242,12 +248,14 @@ document.addEventListener('focusout',()=>setTimeout(()=>{if(S.pending)render()},
 $('#list').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.t){const p=S.ppl.find(x=>x.id===d.id);if(p){const cur=d.t==='going'?going(p):drinks(p);run(()=>api.upd(d.id,{[d.t]:!cur}))}}
-  else if(d.add){S.adding=S.adding===d.add?null:d.add;render()}
+  else if(d.exp){S.exp.has(d.exp)?S.exp.delete(d.exp):S.exp.add(d.exp);render()}
+  else if(d.add){S.adding=S.adding===d.add?null:d.add;if(S.adding)S.exp.add(d.add);render()}
   else if(d.close){S.adding=null;render()}
   else if(d.del){const id=d.del;
     if(S.confirm===id){S.confirm=null;if(S.adding===id)S.adding=null;run(async()=>{for(const a of S.ppl.filter(x=>x.parent===id))await api.del(a.id);await api.del(id)})}
     else{S.confirm=id;render();setTimeout(()=>{if(S.confirm===id){S.confirm=null;render()}},4000)}}
 });
+$('#expAll').addEventListener('click',()=>{const gs=S.ppl.filter(p=>!p.parent&&S.ppl.some(a=>a.parent===p.id)).map(p=>p.id);const all=gs.length&&gs.every(id=>S.exp.has(id));S.exp=new Set(all?[]:gs);render()});
 $('#editP').addEventListener('click',()=>{const f=$('#pf');f.classList.toggle('on');if(f.classList.contains('on')){const P=S.party;$('#fName').value=P.name||'';$('#fDate').value=P.date||'';$('#fTime').value=P.time||'';$('#fPlace').value=P.place||'';$('#fL').value=P.lpp===undefined||P.lpp===''?2:P.lpp;$('#fName').focus()}});
 $('#pf').addEventListener('submit',e=>{e.preventDefault();$('#pf').classList.remove('on');run(()=>api.party({name:$('#fName').value.trim(),date:$('#fDate').value,time:$('#fTime').value,place:$('#fPlace').value.trim(),lpp:Math.max(0,parseFloat($('#fL').value)||0)}))});
 $('#copy').addEventListener('click',async()=>{
