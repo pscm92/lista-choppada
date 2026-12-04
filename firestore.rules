@@ -14,7 +14,8 @@ service cloud.firestore {
         && (!('parent' in d) || str(d.parent, 0, 40))
         && (!('going' in d) || d.going is bool)
         && (!('alcohol' in d) || d.alcohol is bool)
-        && (!('diet' in d) || d.diet in ['Nenhuma', 'Vegetariano', 'Vegano', 'Sem glúten', 'Sem lactose', 'Alergia', 'Criança'])
+        && (!('diet' in d) || d.diet in ['Nenhuma', 'Vegetariano', 'Vegano', 'Sem glúten', 'Sem lactose', 'Criança']
+              || (d.diet is string && d.diet.size() <= 70 && d.diet.matches('Alergia(: .+)?')))
         && (!('created' in d) || d.created is int);
     }
 

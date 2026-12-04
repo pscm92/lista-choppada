@@ -132,6 +132,9 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
 :root[data-theme=dark] .tg[aria-pressed=true]{color:#2b1608}
 .tg.no[aria-pressed=false]{color:var(--red);border-color:color-mix(in srgb,var(--red) 40%,transparent)}
 .r select{min-height:38px;font-size:14px;padding:0 8px}
+.dt{display:grid;gap:4px}.dt input{min-height:36px;font-size:14px;padding:0 8px;border-color:var(--gold)}
+.dt input::placeholder{color:var(--red);opacity:.8}
+.alg{margin:8px 0 0;font-size:14px}.alg b{color:var(--ink)}
 .ac{display:flex;gap:4px;justify-content:flex-end}
 .ad{min-height:38px;font-size:13px;padding:0 10px;background:transparent;border:2px solid var(--gold);color:var(--amber)}
 .x{min-height:38px;width:38px;padding:0;background:transparent;color:var(--soft);font-size:22px}.x:hover{color:var(--red)}
@@ -144,7 +147,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
  .r.h{display:none}
  .r{grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:10px}
  .r .nm{grid-column:1/-1}
- .r select{grid-column:1/-1}
+ .r .dt{grid-column:1/-1}
  .r .ac{grid-column:1/-1;grid-row:1;justify-self:end;position:relative;z-index:1}
  .r .nm{grid-row:1;padding-right:150px}.r.a .nm{padding-right:50px}
  .newa{padding-left:10px;grid-template-columns:minmax(0,1fr) auto}.newa .x{grid-row:1;grid-column:2}.newa .go{grid-column:1/-1}
@@ -168,6 +171,9 @@ const S={loading:true,exp:new Set(),party:{},ppl:[],confirm:null,adding:null,pen
 let db=null,live=false;
 const going=p=>p.going!==undefined?!!p.going:p.status==='sim';
 const drinks=p=>!!p.alcohol;
+// A alergia fica no próprio campo diet ("Alergia: camarão"), sem campo novo no banco
+const dietBase=p=>/^Alergia/.test(p.diet||'')?'Alergia':(p.diet||'Nenhuma');
+const allergy=p=>((p.diet||'').match(/^Alergia: ?(.*)$/)||[])[1]||'';
 const byC=(x,y)=>(x.created||0)-(y.created||0);
 const num=n=>n.toLocaleString('pt-BR',{maximumFractionDigits:1});
 const pct=(a,b)=>b?Math.round(100*a/b):0;
@@ -189,7 +195,7 @@ function row(p,isG,as){const nA=as?as.length:0;
    <div class="nm"><div class="nmw"><input data-id="${id}" data-k="name" value="${esc(p.name)}" maxlength="80" aria-label="Nome${isG?'':' do agregado'}">${isG&&nA&&!S.exp.has(p.id)?`<span class="sub2">com ${esc(as.map(a=>a.name).join(', '))}</span>`:''}</div>${isG&&nA?`<button class="cnt" data-exp="${id}" aria-expanded="${S.exp.has(p.id)}" aria-label="${S.exp.has(p.id)?'Recolher':'Mostrar'} ${nA} agregado${nA>1?'s':''} de ${esc(p.name)}">+${nA}</button>`:''}</div>
    <button class="tg no" data-t="going" data-id="${id}" aria-pressed="${g}">${g?'Vai':'Não vai'}</button>
    <button class="tg no" data-t="alcohol" data-id="${id}" aria-pressed="${b}">${b?'Bebe':'Não bebe'}</button>
-   <select data-id="${id}" data-k="diet" aria-label="Restrição de ${esc(p.name)}">${DIET.map(d=>`<option${(p.diet||'Nenhuma')===d?' selected':''}>${d}</option>`).join('')}</select>
+   <div class="dt"><select data-id="${id}" data-k="diet" aria-label="Restrição de ${esc(p.name)}">${DIET.map(d=>`<option${dietBase(p)===d?' selected':''}>${d}</option>`).join('')}</select>${dietBase(p)==='Alergia'?`<input data-id="${id}" data-k="allergy" value="${esc(allergy(p))}" maxlength="60" placeholder="Qual alergia?" aria-label="Alergia de ${esc(p.name)}">`:''}</div>
    <div class="ac">${isG?`<button class="ad" data-add="${id}">+ Agregado</button>`:''}<button class="x${cf?' cf':''}" data-del="${id}" aria-label="Remover ${esc(p.name)}">${cf?'Remover?':'×'}</button></div></div>`;
 }
 
@@ -213,8 +219,9 @@ function render(){
     ['',withR,'com restrição'],
     ['ch',num(bebe*lpp)+' L',`chopp (${num(lpp)} L/pessoa)`]
   ].map(([c,b,s])=>`<div class="k ${c}"><b>${S.loading?'–':esc(b)}</b><span>${esc(s)}</span></div>`).join('');
-  const dc=DIET.slice(1).map(d=>[d,all.filter(p=>p.diet===d).length]),mx=Math.max(1,...dc.map(x=>x[1]));
-  $('#diet').innerHTML=dc.map(([d,n])=>`<div class="bar${n?'':' z'}"><span>${esc(d)}</span><span class="t"><i style="width:${n/mx*100}%"></i></span><b>${n}</b></div>`).join('')+`<p class="sub" style="margin-top:10px">${all.length-withR} sem restrição</p>`;
+  const dc=DIET.slice(1).map(d=>[d,all.filter(p=>dietBase(p)===d).length]),mx=Math.max(1,...dc.map(x=>x[1]));
+  $('#diet').innerHTML=dc.map(([d,n])=>`<div class="bar${n?'':' z'}"><span>${esc(d)}</span><span class="t"><i style="width:${n/mx*100}%"></i></span><b>${n}</b></div>`).join('')+`<p class="sub" style="margin-top:10px">${all.length-withR} sem restrição</p>`+
+    (()=>{const al=all.filter(p=>dietBase(p)==='Alergia');return al.length?`<p class="sub alg"><b>Alergias:</b> ${al.map(p=>esc(p.name)+' ('+(allergy(p)?esc(allergy(p)):'não informada')+')').join(', ')}</p>`:''})();
   const sp=(parts)=>`<div class="split">${parts.map(([n,c])=>`<i style="width:${pct(n,parts.reduce((s,x)=>s+x[0],0))}%;background:${c}"></i>`).join('')}</div>`;
   const lg=(parts)=>`<div class="leg">${parts.map(([n,c,l])=>`<span style="--c:${c}">${esc(l)}: ${n}</span>`).join('')}</div>`;
   const gB=gv.filter(drinks).length,aB=av.filter(drinks).length;
@@ -232,6 +239,7 @@ function render(){
     G.map(g=>{const as=A.filter(x=>x.parent===g.id).sort(byC);return row(g,true,as)+(S.exp.has(g.id)?as.map(x=>row(x,false)).join(''):'')+
       (S.adding===g.id?`<form class="newa" data-p="${esc(g.id)}"><input id="na" name="n" placeholder="Nome do agregado de ${esc(g.name)}" maxlength="80" autocomplete="off" aria-label="Nome do agregado"><button class="go">Adicionar</button><button type="button" class="x" data-close="1" aria-label="Fechar">×</button></form>`:'')}).join('');
   if(S.adding){const i=$('#na');if(i)i.focus()}
+  if(S.focusAlg){const i=document.querySelector(`input[data-k=allergy][data-id="${CSS.escape(S.focusAlg)}"]`);if(i){S.focusAlg=null;i.focus()}}
 }
 
 const blank=(name,parent)=>({name,parent,going:true,alcohol:true,diet:'Nenhuma',created:Date.now()});
@@ -241,9 +249,11 @@ $('#list').addEventListener('change',e=>{
   const t=e.target,id=t.dataset.id,k=t.dataset.k;if(!id||!k)return;
   const p=S.ppl.find(x=>x.id===id);if(!p)return;const v=t.value.trim();
   if(k==='name'&&!v){t.value=p.name;return}
+  if(k==='allergy'){const nv=v?'Alergia: '+v.slice(0,60):'Alergia';if(p.diet!==nv)run(()=>api.upd(id,{diet:nv}));return}
+  if(k==='diet'&&v==='Alergia'){S.focusAlg=id;if(dietBase(p)==='Alergia')return}
   if(p[k]!==v)run(()=>api.upd(id,{[k]:v}));
 });
-$('#list').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.k==='name'){e.preventDefault();e.target.blur()}if(e.key==='Escape'&&S.adding){S.adding=null;render()}});
+$('#list').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.dataset.k==='name'||e.target.dataset.k==='allergy')){e.preventDefault();e.target.blur()}if(e.key==='Escape'&&S.adding){S.adding=null;render()}});
 document.addEventListener('focusout',()=>setTimeout(()=>{if(S.pending)render()},0));
 $('#list').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
